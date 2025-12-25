@@ -1,51 +1,86 @@
 package com.example.demo.content.modules.bank.domain.entity;
 
 import com.example.demo.content.modules.account.domain.entity.Account;
-import org.junit.jupiter.api.Test;
+import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.*;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+
+@Slf4j
 class BankTest {
 
-    @Test
-    void testTransfer() {
-        ArrayList<Account> accounts = new ArrayList<>();
-        Bank bank = new Bank(accounts, "SwissBank");
+  ArrayList<Account> accounts;
+  Bank bank;
+  Account account1;
+  Account account2;
 
-        Account a1 = new Account(1L, "Swiss", new BigDecimal("10000.0"), bank);
-        Account a2 = new Account(2L, "Germany", new BigDecimal("5000.0"), bank);
+  @BeforeEach
+  void initMethodTest(TestInfo testInfo) {
+    this.accounts = new ArrayList<>();
+    this.bank = new Bank(accounts, "SwissBank");
+    this.account1 = new Account(1L, "Swiss", new BigDecimal("10000.0"), bank);
+    this.account2 = new Account(2L, "Germany", new BigDecimal("5000.0"), bank);
+    log.info("Initializing test: {}", testInfo.getDisplayName());
+  }
 
-        bank.transfer(a1, a2, new BigDecimal("2000.0"));
-        assertEquals(7000.0, a2.getBalance().doubleValue());
-        assertEquals(8000.0, a1.getBalance().doubleValue());
-    }
+  @AfterEach
+  void tearDown(TestInfo testInfo) {
+      log.info("Test finished: {}", testInfo.getDisplayName());
+  }
 
-    @Test
-    void testRelationBankAccounts() {
-        ArrayList<Account> accounts = new ArrayList<>();
-        Bank bank = new Bank(accounts, "SwissBank");
+  @Test
+  @DisplayName("Test transfer money")
+  void testTransfer() {
+    bank.transfer(account1, account2, new BigDecimal("2000.0"));
+    assertEquals(7000.0, account2.getBalance().doubleValue());
+    assertEquals(8000.0, account1.getBalance().doubleValue());
+  }
 
-        Account a1 = new Account(1L, "Swiss", new BigDecimal("10000.0"), bank);
-        Account a2 = new Account(2L, "Germany", new BigDecimal("5000.0"), bank);
+  @Test
+  @DisplayName("Test relation between bank and accounts")
+  void testRelationBankAccounts() {
 
-        bank.addAccount(a1);
-        bank.addAccount(a2);
+    bank.addAccount(account1);
+    bank.addAccount(account2);
 
-        bank.transfer(a1, a2, new BigDecimal("2000.0"));
+    bank.transfer(account1, account2, new BigDecimal("2000.0"));
 
-        assertAll(
-                ()->{assertEquals(7000.0, a2.getBalance().doubleValue());},
-                ()->{assertEquals(8000.0, a1.getBalance().doubleValue());},
-                ()->{assertEquals(2, bank.getAccounts().size());},
-                ()->{assertEquals("SwissBank", a1.getBank().getName());},
-                ()->{assertEquals("Swiss", a1.getName());},
-                ()->{assertEquals("Swiss", bank.getAccounts().stream().filter(c -> c.getName().equals("Swiss")).findFirst().get().getName());},
-                ()->{assertEquals("Germany", bank.getAccounts().get(1).getName());},
-                ()->{assertTrue(bank.getAccounts().contains(a2));},
-                ()->{assertTrue(bank.getAccounts().stream().anyMatch(c -> c.getName().equals("Germany")));}
-        );
-    }
+    assertAll(
+        () -> {
+          assertEquals(7000.0, account2.getBalance().doubleValue());
+        },
+        () -> {
+          assertEquals(8000.0, account1.getBalance().doubleValue());
+        },
+        () -> {
+          assertEquals(2, bank.getAccounts().size());
+        },
+        () -> {
+          assertEquals("SwissBank", account1.getBank().getName());
+        },
+        () -> {
+          assertEquals("Swiss", account1.getName());
+        },
+        () -> {
+          assertEquals(
+              "Swiss",
+              bank.getAccounts().stream()
+                  .filter(c -> c.getName().equals("Swiss"))
+                  .findFirst()
+                  .get()
+                  .getName());
+        },
+        () -> {
+          assertEquals("Germany", bank.getAccounts().get(1).getName());
+        },
+        () -> {
+          assertTrue(bank.getAccounts().contains(account2));
+        },
+        () -> {
+          assertTrue(bank.getAccounts().stream().anyMatch(c -> c.getName().equals("Germany")));
+        });
+  }
 }
